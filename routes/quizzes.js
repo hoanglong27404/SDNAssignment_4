@@ -96,6 +96,24 @@ router.post('/:quizId/question', authenticate.verifyUser, authenticate.verifyAdm
   }
 });
 
+// POST /quizzes/:quizId/add-questions - Admin only: add existing question IDs to quiz
+router.post('/:quizId/add-questions', authenticate.verifyUser, authenticate.verifyAdmin, async (req, res, next) => {
+  try {
+    const { questionIds } = req.body;
+    const quiz = await Quiz.findByIdAndUpdate(
+      req.params.quizId,
+      { $addToSet: { questions: { $each: questionIds } } },
+      { new: true }
+    ).populate('questions');
+    if (!quiz) {
+      return res.status(404).json({ message: 'Quiz not found' });
+    }
+    res.status(200).json(quiz);
+  } catch (err) {
+    return next(err);
+  }
+});
+
 // POST /quizzes/:quizId/questions - Admin only: create many questions and add to quiz
 router.post('/:quizId/questions', authenticate.verifyUser, authenticate.verifyAdmin, async (req, res, next) => {
   try {

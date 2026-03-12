@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import {
   fetchQuizzes, createQuiz, updateQuiz, deleteQuiz,
   addQuestionToQuiz, updateQuestion, deleteQuestion,
+  addExistingQuestionsToQuiz, fetchAllQuestions,
 } from '../store/quizSlice';
 
 const EMPTY_QUIZ = { title: '', description: '' };
@@ -130,13 +131,16 @@ function QuestionForm({ onSave, onCancel, initial }) {
 
 export default function AdminPage() {
   const dispatch = useDispatch();
-  const { quizzes, loading } = useSelector((s) => s.quiz);
+  const { quizzes, questions: allQuestions, loading } = useSelector((s) => s.quiz);
   const [toast, setToast] = useState(null);
   const [expandedQuiz, setExpandedQuiz] = useState(null);
   const [editingQuiz, setEditingQuiz] = useState(null);   // null | 'new' | quizId
   const [addingQ, setAddingQ] = useState(null);           // quizId
   const [editingQ, setEditingQ] = useState(null);         // questionId
   const [confirmDel, setConfirmDel] = useState(null);     // { type:'quiz'|'question', id, quizId? }
+  const [pickerQuizId, setPickerQuizId] = useState(null); // quizId for question picker modal
+  const [pickerSelected, setPickerSelected] = useState([]); // selected question IDs
+  const [pickerSearch, setPickerSearch] = useState('');
 
   useEffect(() => { dispatch(fetchQuizzes()); }, []);
 

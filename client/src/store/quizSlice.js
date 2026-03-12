@@ -73,6 +73,15 @@ export const deleteQuestion = createAsyncThunk('quiz/deleteQuestion', async ({ q
   }
 });
 
+export const addExistingQuestionsToQuiz = createAsyncThunk('quiz/addExistingQuestions', async ({ quizId, questionIds }, { rejectWithValue }) => {
+  try {
+    const { data } = await api.post(`/quizzes/${quizId}/add-questions`, { questionIds });
+    return data;
+  } catch (err) {
+    return rejectWithValue(err.response?.data?.message || 'Failed to add questions');
+  }
+});
+
 export const fetchAllQuestions = createAsyncThunk('quiz/fetchAllQuestions', async (_, { rejectWithValue }) => {
   try {
     const { data } = await api.get('/questions');
@@ -139,6 +148,10 @@ const quizSlice = createSlice({
           }
         });
         s.questions = s.questions.filter(q => q._id !== payload.questionId);
+      })
+      .addCase(addExistingQuestionsToQuiz.fulfilled, (s, { payload }) => {
+        const i = s.quizzes.findIndex(q => q._id === payload._id);
+        if (i !== -1) s.quizzes[i] = payload;
       })
       .addCase(fetchAllQuestions.pending, loading)
       .addCase(fetchAllQuestions.fulfilled, (s, { payload }) => { s.loading = false; s.questions = payload; })
