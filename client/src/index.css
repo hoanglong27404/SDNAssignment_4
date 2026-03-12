@@ -1,0 +1,20 @@
+body {
+  background-color: #f8f9fa;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.card {
+  transition: box-shadow 0.2s;
+}
+
+.card:hover {
+  box-shadow: 0 4px 20px rgba(0,0,0,.1) !important;
+}
+
+.navbar {
+  box-shadow: 0 2px 8px rgba(0,0,0,.15);
+}
+
+.btn {
+  transition: all 0.15s;
+}

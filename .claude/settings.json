@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e \":*)",
+      "Bash(node -e \"const AdmZip = require\\(''adm-zip''\\);\")",
+      "Bash(timeout 4 node -e \"require\\(''./app.js''\\)\")",
+      "Bash(node --check \"c:\\\\Users\\\\Admin\\\\OneDrive\\\\Máy tính\\\\Documents\\\\VScode_Project\\\\node\\\\SDNAssignment_3\\\\routes\\\\quizzes.js\")",
+      "Bash(node --check \"c:\\\\Users\\\\Admin\\\\OneDrive\\\\Máy tính\\\\Documents\\\\VScode_Project\\\\node\\\\SDNAssignment_3\\\\authenticate.js\")",
+      "Bash(node --check \"c:\\\\Users\\\\Admin\\\\OneDrive\\\\Máy tính\\\\Documents\\\\VScode_Project\\\\node\\\\SDNAssignment_3\\\\routes\\\\users.js\")"
+    ]
+  }
+}
