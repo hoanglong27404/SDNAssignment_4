@@ -184,6 +184,18 @@ export default function AdminPage() {
     else notify(res.payload, 'danger');
   };
 
+  const handleAddSelectedQuestions = async () => {
+    if (pickerSelected.length === 0) return;
+    const res = await dispatch(addExistingQuestionsToQuiz({ quizId: pickerQuizId, questionIds: pickerSelected }));
+    if (addExistingQuestionsToQuiz.fulfilled.match(res)) {
+      setPickerQuizId(null);
+      setPickerSelected([]);
+      notify('Questions added!');
+    } else {
+      notify(res.payload, 'danger');
+    }
+  };
+
   return (
     <div className="container py-4">
       <div className="d-flex align-items-center justify-content-between mb-4">
@@ -274,13 +286,26 @@ export default function AdminPage() {
                         <div className="mt-3 border-top pt-3">
                           <div className="d-flex align-items-center justify-content-between mb-2">
                             <h6 className="fw-semibold mb-0">Questions</h6>
-                            <button
-                              className="btn btn-sm btn-outline-success"
-                              onClick={() => { setAddingQ(quiz._id); setEditingQ(null); }}
-                              disabled={addingQ === quiz._id}
-                            >
-                              <i className="bi bi-plus-lg me-1" />Add Question
-                            </button>
+                            <div className="d-flex gap-2">
+                              <button
+                                className="btn btn-sm btn-outline-primary"
+                                onClick={() => {
+                                  dispatch(fetchAllQuestions());
+                                  setPickerQuizId(quiz._id);
+                                  setPickerSelected([]);
+                                  setPickerSearch('');
+                                }}
+                              >
+                                <i className="bi bi-collection me-1" />Add Existing
+                              </button>
+                              <button
+                                className="btn btn-sm btn-outline-success"
+                                onClick={() => { setAddingQ(quiz._id); setEditingQ(null); }}
+                                disabled={addingQ === quiz._id}
+                              >
+                                <i className="bi bi-plus-lg me-1" />Add Question
+                              </button>
+                            </div>
                           </div>
 
                           {addingQ === quiz._id && (
@@ -362,6 +387,114 @@ export default function AdminPage() {
                   }}>Delete</button>
                   <button className="btn btn-outline-secondary" onClick={() => setConfirmDel(null)}>Cancel</button>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Question picker modal */}
+      {pickerQuizId && (
+        <div className="modal show d-block" style={{ background: 'rgba(0,0,0,.5)' }} tabIndex="-1">
+          <div className="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+            <div className="modal-content border-0 shadow">
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold">
+                  <i className="bi bi-collection me-2" />Add Existing Questions
+                </h5>
+                <button type="button" className="btn-close" onClick={() => setPickerQuizId(null)}></button>
+              </div>
+              <div className="modal-body p-0">
+                <div className="p-3 border-bottom bg-light sticky-top">
+                  <div className="input-group">
+                    <span className="input-group-text bg-white"><i className="bi bi-search" /></span>
+                    <input
+                      type="text"
+                      className="form-control border-start-0 ps-0"
+                      placeholder="Search questions by text..."
+                      value={pickerSearch}
+                      onChange={(e) => setPickerSearch(e.target.value)}
+                      autoFocus
+                    />
+                  </div>
+                </div>
+                <div className="p-3">
+                  {loading && allQuestions.length === 0 ? (
+                    <div className="text-center py-5">
+                      <div className="spinner-border text-primary" role="status">
+                        <span className="visually-hidden">Loading...</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="list-group list-group-flush rounded border">
+                      {(() => {
+                        const currentQuiz = quizzes.find(q => q._id === pickerQuizId);
+                        const existingIds = new Set(currentQuiz?.questions?.map(q => q._id) || []);
+                        const availableQuestions = allQuestions.filter(q => 
+                          !existingIds.has(q._id) && 
+                          q.text.toLowerCase().includes(pickerSearch.toLowerCase())
+                        );
+                        
+                        if (availableQuestions.length === 0) {
+                          return (
+                            <div className="text-center text-muted py-5">
+                              <i className="bi bi-search" style={{ fontSize: 32 }} />
+                              <p className="mt-2">No matching questions found.</p>
+                            </div>
+                          );
+                        }
+                        
+                        return availableQuestions.map(q => {
+                          const isSelected = pickerSelected.includes(q._id);
+                          return (
+                            <label 
+                              key={q._id} 
+                              className={`list-group-item list-group-item-action d-flex align-items-start gap-3 py-3 ${isSelected ? 'list-group-item-primary' : ''}`}
+                              style={{ cursor: 'pointer' }}
+                            >
+                              <input
+                                className="form-check-input flex-shrink-0 mt-1"
+                                type="checkbox"
+                                style={{ width: '1.2em', height: '1.2em' }}
+                                checked={isSelected}
+                                onChange={(e) => {
+                                  if (e.target.checked) setPickerSelected([...pickerSelected, q._id]);
+                                  else setPickerSelected(pickerSelected.filter(id => id !== q._id));
+                                }}
+                              />
+                              <div className="flex-grow-1">
+                                <div className="fw-semibold mb-1">{q.text}</div>
+                                <div className="d-flex flex-wrap gap-2">
+                                  {q.options.map((opt, i) => (
+                                    <span key={i} className={`badge ${q.correctAnswerIndex === i ? 'bg-success' : 'bg-secondary-subtle text-dark'}`}>
+                                      {String.fromCharCode(65 + i)}. {opt}
+                                      {q.correctAnswerIndex === i && ' ✓'}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            </label>
+                          );
+                        });
+                      })()}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="modal-footer bg-light">
+                <span className="me-auto fw-semibold">
+                  {pickerSelected.length > 0 ? `${pickerSelected.length} question(s) selected` : 'Select questions to add'}
+                </span>
+                <button type="button" className="btn btn-outline-secondary" onClick={() => setPickerQuizId(null)}>Cancel</button>
+                <button 
+                  type="button" 
+                  className="btn btn-primary" 
+                  onClick={handleAddSelectedQuestions}
+                  disabled={pickerSelected.length === 0 || loading}
+                >
+                  {loading ? <span className="spinner-border spinner-border-sm me-2" /> : <i className="bi bi-plus-lg me-2" />}
+                  Add Selected
+                </button>
               </div>
             </div>
           </div>
